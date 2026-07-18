@@ -3,29 +3,16 @@ import { sendEmail } from "../utils/sendEmail.js";
 
 export const saveResponse = async (req, res) => {
   try {
-    const { action, message } = req.body;
+    const { message } = req.body;
 
-    if (!action) {
-      return res.status(400).json({
-        success: false,
-        error: "Action required",
-      });
-    }
-
-    // ✅ 1. Save to DB first
+    // Save accepted response
     await Response.create({
-      action,
+      action: "accepted",
       message: message || "",
     });
 
-    // ✅ 2. Prepare email content
-    let emailSubject = "";
-    let emailMessage = "";
-
-    if (action === "accepted") {
-      emailSubject = "Himanshi's message";
-      emailMessage = `
-
+    const emailSubject = "Himanshi's Message";
+    const emailMessage = `
 
 💌 Himanshi's Message:
 
@@ -33,18 +20,9 @@ ${message || "No message"}
 
 ------------------------
 Status : ACCEPTED
-      `;
-    } else {
-      emailSubject = "😢Sorry Rejected";
-      emailMessage = `
-    😭Bhoomi rejected your sorry
+    `;
 
-------------------------
-Status : REJECTED
-      `;
-    }
-
-    // 🚀 3. SEND EMAIL IN BACKGROUND (NON-BLOCKING)
+    // Send email in background
     sendEmail(emailMessage, emailSubject)
       .then(() => {
         console.log("✅ Email sent successfully");
@@ -53,7 +31,6 @@ Status : REJECTED
         console.log("❌ Email failed:", err.message);
       });
 
-    // ⚡ 4. RETURN RESPONSE IMMEDIATELY (IMPORTANT FIX)
     return res.status(200).json({
       success: true,
       message: "Response saved successfully",
